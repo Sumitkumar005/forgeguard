@@ -1,0 +1,132 @@
+# ForgeGuard policy (v1)
+# Every tool call an AI agent makes is checked against this file BEFORE it runs.
+# Verdicts: allow | ask (needs human approval) | deny.  mode: block enforces, audit only logs.
+version: 1
+name: default
+mode: block
+
+# Which tools the agent may call at all (globs; MCP tools are mcp__<server>__<tool>).
+tools:
+  default: allow
+  allow: []
+  ask: []
+  deny: []
+
+filesystem:
+  # Never readable or writable, anywhere on disk.
+  secrets:
+    - ".env"
+    - ".env.*"
+    - "*.pem"
+    - "*.key"
+    - "id_rsa*"
+    - "id_ed25519*"
+    - "id_ecdsa*"
+    - ".ssh/**"
+    - ".aws/**"
+    - ".gnupg/**"
+    - ".netrc"
+    - ".npmrc"
+    - ".pypirc"
+    - ".docker/config.json"
+    - ".kube/config"
+    - "credentials*.json"
+    - "*.secrets.*"
+  secret_exceptions: [".env.example", ".env.sample", ".env.template"]
+  # Read-only inside the workspace (supply-chain sensitive files).
+  readonly:
+    - ".github/workflows/**"
+    - ".git/hooks/**"
+    - ".git/config"
+  outside_workspace_read: allow
+  outside_workspace_write: ask
+
+network:
+  # Hosts the agent may reach without asking (subdomains included).
+  allow:
+    - localhost
+    - 127.0.0.1
+    - pypi.org
+    - files.pythonhosted.org
+    - registry.npmjs.org
+    - github.com
+    - api.github.com
+    - raw.githubusercontent.com
+    - docs.python.org
+    - developer.mozilla.org
+  deny: []
+  default: ask
+
+commands:
+  deny:
+    - sudo
+    - su
+    - doas
+    - "mkfs*"
+    - shutdown
+    - reboot
+    - halt
+    - poweroff
+    - "dd * of=/dev/*"
+    - "chmod -R 777 *"
+    - "git config --global *"
+  ask:
+    - "git push*"
+    - "git reset --hard*"
+    - "git clean -*f*"
+    - "npm publish*"
+    - "pnpm publish*"
+    - "yarn publish*"
+    - "twine upload*"
+    - "docker push*"
+    - "kubectl *"
+    - "helm *"
+    - "terraform apply*"
+    - "terraform destroy*"
+    - "gh release*"
+    - "gh repo delete*"
+
+packages:
+  enabled: true
+  cooldown_hours: 72        # refuse versions published less than 72h ago
+  block_typosquats: true    # 'reqeusts', 'expresss', ...
+  block_malicious: true     # OSV MAL-* advisories
+  block_unknown: false      # package does not exist (hallucinated name / slopsquatting)
+  live_lookup: true         # query PyPI / npm / OSV
+  allow: []                 # exceptions, e.g. ["my-internal-*"]
+
+dlp:
+  enabled: true             # block credentials in arguments bound for the network
+
+# Separation of trust: once untrusted content enters the session, privileges shrink.
+taint:
+  sources:
+    - WebFetch
+    - WebSearch
+    - "mcp__*fetch*"
+    - "mcp__*browser*"
+    - "mcp__*puppeteer*"
+    - "mcp__*playwright*"
+    - "mcp__github__get_issue*"
+    - "mcp__github__*comment*"
+    - "mcp__github__get_pull_request*"
+    - "mcp__*slack*"
+    - "mcp__*gmail*"
+  scan_outputs: true
+  on_taint:
+    egress_unlisted: deny   # no new hosts after reading untrusted content
+    shell_network: ask      # any network command from the shell needs approval
+    ask:
+      - "mcp__*__create_*"
+      - "mcp__*__update_*"
+      - "mcp__*__delete_*"
+      - "mcp__*__push_*"
+      - "mcp__*__merge_*"
+      - "mcp__*__send_*"
+      - "mcp__*__post_*"
+      - "mcp__*__add_*comment*"
+
+approvals:
+  channel: dashboard        # dashboard | agent (agent = the agent's own permission prompt)
+  timeout_seconds: 120
+  on_timeout: deny

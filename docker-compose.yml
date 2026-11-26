@@ -1,0 +1,29 @@
+# Self-host the ForgeGuard control plane:  docker compose up --build  ->  API on http://localhost:8787
+# Then run the dashboard:  cd dashboard && npm install && npm run dev  ->  http://localhost:5174
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: forgeguard
+      POSTGRES_PASSWORD: forgeguard
+      POSTGRES_DB: forgeguard
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U forgeguard"]
+      interval: 5s
+      retries: 10
+
+  gateway:
+    build: ./backend
+    environment:
+      DATABASE_URL: postgresql://forgeguard:forgeguard@postgres:5432/forgeguard
+      FG_ADMIN_TOKEN: ${FG_ADMIN_TOKEN:-change-me-admin}
+      FG_AGENT_TOKEN: ${FG_AGENT_TOKEN:-change-me-agent}
+      FG_CORS_ORIGINS: ${FG_CORS_ORIGINS:-*}
+      PORT: "8787"
+    ports: ["8787:8787"]
+    depends_on:
+      postgres: { condition: service_healthy }
+
+volumes:
+  pgdata:

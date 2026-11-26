@@ -1,0 +1,80 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: dark;
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  @apply bg-ink-950 font-sans text-zinc-300 antialiased;
+  font-size: 13.5px;
+  font-feature-settings: "ss01", "cv11";
+}
+
+::selection {
+  background: rgba(255, 106, 61, 0.35);
+  color: #fff;
+}
+
+@layer components {
+  .card {
+    @apply rounded-xl border border-line bg-ink-900/80 shadow-card;
+  }
+  .label {
+    @apply text-[10.5px] font-medium uppercase tracking-[0.1em] text-zinc-500;
+  }
+  .pill {
+    @apply inline-flex items-center gap-1 whitespace-nowrap rounded-md px-1.5 py-[2px] font-mono text-[10px] font-medium uppercase tracking-wide;
+  }
+  .btn {
+    @apply inline-flex select-none items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-[13px] font-medium transition-all duration-150 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-40;
+  }
+  .btn-primary {
+    @apply btn bg-brand-500 text-white shadow-[0_1px_0_0_rgba(255,255,255,0.25)_inset,0_4px_16px_-4px_rgba(255,106,61,0.6)] hover:bg-brand-400;
+  }
+  .btn-light {
+    @apply btn bg-zinc-100 text-ink-950 hover:bg-white;
+  }
+  .btn-ghost {
+    @apply btn border border-line bg-white/[0.03] text-zinc-300 hover:border-white/15 hover:bg-white/[0.06] hover:text-zinc-100;
+  }
+  .input {
+    @apply w-full rounded-lg border border-line bg-ink-950 px-3 py-2 font-mono text-[12.5px] text-zinc-200 outline-none transition-colors placeholder:text-zinc-600 focus:border-brand-500/60 focus:ring-2 focus:ring-brand-500/15;
+  }
+  .scroll-thin {
+    scrollbar-width: thin;
+    scrollbar-color: #3f3f46 transparent;
+  }
+  .code {
+    @apply scroll-thin overflow-x-auto rounded-lg border border-line bg-[#0B0B0D] p-3.5 font-mono text-[12px] leading-relaxed text-zinc-300;
+  }
+  .grid-bg {
+    background-image: linear-gradient(to right, rgba(255, 255, 255, 0.045) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(255, 255, 255, 0.045) 1px, transparent 1px);
+    background-size: 56px 56px;
+  }
+  .fade-mask-b {
+    mask-image: linear-gradient(to bottom, black 55%, transparent);
+  }
+  .text-gradient {
+    @apply bg-gradient-to-b from-white via-zinc-200 to-zinc-500 bg-clip-text text-transparent;
+  }
+  .text-ember {
+    @apply bg-gradient-to-r from-brand-300 via-brand-500 to-[#FF3D7F] bg-clip-text text-transparent;
+  }
+  .hairline {
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.14), transparent);
+    height: 1px;
+  }
+}

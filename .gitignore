@@ -1,0 +1,27 @@
+# python
+.venv/
+__pycache__/
+*.pyc
+*.egg-info/
+.pytest_cache/
+*.db
+*.db-journal
+
+# node
+node_modules/
+dist/
+
+# secrets & local state
+.env
+.env.*
+!.env.example
+.forgeguard/
+*.local.json
+
+# local secrets & agent workspaces
+backend/.env
+workspaces/
+
+# build output
+build/
+*.egg-info/
