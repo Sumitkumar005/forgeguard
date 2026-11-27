@@ -63,11 +63,13 @@ const SCRIPT: Line[] = [
 ];
 
 function HeroConsole() {
-  const [n, setN] = useState(0);
+  const isStatic = new URLSearchParams(window.location.search).has("static");
+  const [n, setN] = useState(isStatic ? SCRIPT.length + 1 : 0);
   useEffect(() => {
+    if (isStatic) return;
     const t = setInterval(() => setN((x) => (x >= SCRIPT.length + 4 ? 0 : x + 1)), 900);
     return () => clearInterval(t);
-  }, []);
+  }, [isStatic]);
   const shown = SCRIPT.slice(0, Math.min(n, SCRIPT.length));
   const blocked = shown.filter((l) => l.k === "deny").length;
   const tainted = shown.some((l) => l.k === "taint");

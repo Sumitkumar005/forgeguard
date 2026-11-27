@@ -1,4 +1,5 @@
 import React from "react";
+import { MotionGlobalConfig } from "framer-motion";
 import ReactDOM from "react-dom/client";
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { Layout, RequireAdmin } from "./components/Layout";
@@ -17,6 +18,9 @@ import { RunDetail } from "./pages/RunDetail";
 import { Runs } from "./pages/Runs";
 import { SessionDetail, Sessions } from "./pages/Sessions";
 import { Simulator } from "./pages/Simulator";
+
+// ?static renders every animation in its final state (used for docs screenshots)
+if (new URLSearchParams(window.location.search).has("static")) MotionGlobalConfig.skipAnimations = true;
 
 const admin = (el: React.ReactNode) => <RequireAdmin>{el}</RequireAdmin>;
 
