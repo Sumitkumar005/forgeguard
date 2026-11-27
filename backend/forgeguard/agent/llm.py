@@ -47,12 +47,14 @@ def cost(model: str, tin: int, tout: int) -> float:
 
 
 class GroqLLM:
-    def __init__(self, api_key: str, model: str = "openai/gpt-oss-120b", effort: str = "medium"):
+    def __init__(self, api_key: str, model: str = "openai/gpt-oss-120b", effort: str = "low"):
         from groq import AsyncGroq
 
-        self.client = AsyncGroq(api_key=api_key, max_retries=3)
+        # We handle rate limits ourselves (and report the wait to the UI), so no hidden SDK retries.
+        self.client = AsyncGroq(api_key=api_key, max_retries=1, timeout=90)
         self.model = model
         self.effort = effort
+        self.on_wait = None  # optional async callback(seconds) for "waiting on rate limit" updates
 
     async def chat(self, messages: list[dict[str, Any]], tools: list[dict[str, Any]]) -> LLMResponse:
         import asyncio
@@ -60,11 +62,11 @@ class GroqLLM:
 
         import groq
 
-        for attempt in range(8):
+        for attempt in range(10):
             try:
                 resp = await self.client.chat.completions.create(
                     model=self.model, messages=messages, tools=tools, tool_choice="auto",
-                    reasoning_effort=self.effort, max_completion_tokens=4096,
+                    reasoning_effort=self.effort, max_completion_tokens=2048,
                 )
                 break
             except groq.APIStatusError as e:
@@ -73,8 +75,19 @@ class GroqLLM:
                     m = re.search(r"Limit (\d+), Requested (\d+)", text)
                     if m and int(m.group(2)) > int(m.group(1)):
                         raise ContextTooLarge(int(m.group(1)), int(m.group(2))) from e
-                    w = re.search(r"try again in ([\d.]+)s", text)
-                    await asyncio.sleep(min(60.0, float(w.group(1)) + 1 if w else 15.0 + attempt * 5))
+                    ra = e.response.headers.get("retry-after") if getattr(e, "response", None) is not None else None
+                    w = re.search(r"try again in (?:(\d+)m)?([\d.]+)s", text)
+                    if ra and ra.replace(".", "", 1).isdigit():
+                        wait = float(ra) + 0.5
+                    elif w:
+                        wait = int(w.group(1) or 0) * 60 + float(w.group(2)) + 0.5
+                    else:
+                        wait = 10.0 + attempt * 5
+                    if wait > 120:
+                        raise RuntimeError("Groq daily token limit reached for this key; try again later or use another key") from e
+                    if self.on_wait:
+                        await self.on_wait(wait)
+                    await asyncio.sleep(wait)
                     continue
                 if isinstance(e, groq.BadRequestError) and "tool_use_failed" in text:
                     return LLMResponse("", malformed=True)

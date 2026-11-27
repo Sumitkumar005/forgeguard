@@ -269,6 +269,13 @@ class RunManager:
             "detail": findings[:4]})
 
         llm = self.llm_factory()
+
+        async def on_wait(seconds: float) -> None:
+            await self._update(rid, log={"kind": "status",
+                                         "text": f"Waiting {seconds:.0f}s for the Groq rate limit (free tier), then resuming"})
+
+        if hasattr(llm, "on_wait"):
+            llm.on_wait = on_wait
         tree = ws.list_files(".", depth=3)
         messages: list[dict[str, Any]] = [
             {"role": "system", "content": SYSTEM},
